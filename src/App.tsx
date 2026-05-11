@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { auth, db } from './lib/firebase';
 import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut, User } from 'firebase/auth';
 import { collection, query, where, onSnapshot, doc, getDocFromServer } from 'firebase/firestore';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { LoginPage } from './components/LoginPage';
 import { Dashboard } from './components/Dashboard';
 import { MeasurementForm } from './components/MeasurementForm';
@@ -151,6 +152,7 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+      <SpeedInsights />
     </div>
   );
 }
