@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Phase 4: Validation Blueprints
+    function isValidOrder(data) {
+      return data.keys().hasAll(['customerName', 'bust', 'waist', 'status', 'userId', 'createdAt', 'dueDate']) &&
+             data.keys().size() >= 7 && data.keys().size() <= 18 &&
+             data.customerName is string && data.customerName.size() <= 100 &&
+             (!('customerPhone' in data) || (data.customerPhone is string && data.customerPhone.size() <= 20)) &&
+             data.bust is number && data.bust >= 0 && data.bust <= 100 &&
+             data.waist is number && data.waist >= 0 && data.waist <= 100 &&
+             (!('hip' in data) || (data.hip is number && data.hip >= 0 && data.hip <= 100)) &&
+             data.status in ['Cutting', 'Stitching', 'Finished'] &&
+             data.userId == request.auth.uid &&
+             data.dueDate is string && data.dueDate.size() <= 50;
+    }
+
+    function isValidInventory(data) {
+      return data.keys().hasAll(['name', 'quantity', 'unit', 'category', 'userId', 'createdAt']) &&
+             data.keys().size() == 6 &&
+             data.name is string && data.name.size() <= 100 &&
+             data.quantity is number && data.quantity >= 0 &&
+             data.unit in ['meters', 'yards', 'pieces', 'rolls'] &&
+             data.category in ['Fabric', 'Accessory', 'Thread', 'Other'] &&
+             data.userId == request.auth.uid;
+    }
+
+    // Collection Rules
+    match /orders/{orderId} {
+      allow get: if isOwner(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isVerified() && isValidId(orderId) &&
+                       isValidOrder(incoming()) &&
+                       incoming().createdAt == request.time;
+
+      allow update: if isVerified() && 
+                       isOwner(existing().userId) &&
+                       isValidOrder(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action: Progress Status or Edit
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'customerName', 'customerPhone', 'bust', 'waist', 'hip', 'shoulder', 'armHole', 'sleeveLength', 'sleeveOpening', 'frontNeck', 'backNeck', 'fullLength', 'dueDate']))
+                       );
+      
+      allow delete: if isVerified() && isOwner(existing().userId);
+    }
+
+    match /inventory/{itemId} {
+      allow get: if isOwner(existing().userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isVerified() && isValidId(itemId) &&
+                       isValidInventory(incoming()) &&
+                       incoming().createdAt == request.time;
+
+      allow update: if isVerified() &&
+                       isOwner(existing().userId) &&
+                       isValidInventory(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'quantity', 'unit', 'category']);
+
+      allow delete: if isVerified() && isOwner(existing().userId);
+    }
+  }
+}

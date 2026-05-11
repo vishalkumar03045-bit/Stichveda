@@ -1,0 +1,56 @@
+{
+  "entities": {
+    "Order": {
+      "title": "Order",
+      "description": "Customer order with full measurement details",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string", "description": "Name of the customer" },
+        "customerPhone": { "type": "string", "description": "Phone number of the customer" },
+        "bust": { "type": "number", "description": "Bust size in inches" },
+        "waist": { "type": "number", "description": "Waist size in inches" },
+        "hip": { "type": "number", "description": "Hip size in inches" },
+        "shoulder": { "type": "number", "description": "Shoulder width in inches" },
+        "armHole": { "type": "number", "description": "Arm hole size in inches" },
+        "sleeveLength": { "type": "number", "description": "Sleeve length in inches" },
+        "sleeveOpening": { "type": "number", "description": "Sleeve opening in inches" },
+        "frontNeck": { "type": "number", "description": "Front neck depth in inches" },
+        "backNeck": { "type": "number", "description": "Back neck depth in inches" },
+        "fullLength": { "type": "number", "description": "Total garment length in inches" },
+        "status": { 
+          "type": "string", 
+          "enum": ["Cutting", "Stitching", "Finished"],
+          "description": "Current status of the order" 
+        },
+        "dueDate": { "type": "string", "format": "date-time", "description": "Expected completion date" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Record creation time" },
+        "userId": { "type": "string", "description": "ID of the boutique user" }
+      },
+      "required": ["customerName", "bust", "waist", "status", "userId"]
+    },
+    "InventoryItem": {
+      "title": "Inventory Item",
+      "description": "Boutique inventory item like fabric or accessories",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string", "enum": ["meters", "yards", "pieces", "rolls"] },
+        "category": { "type": "string", "enum": ["Fabric", "Accessory", "Thread", "Other"] },
+        "userId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "quantity", "unit", "category", "userId"]
+    }
+  },
+  "firestore": {
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Collection of all boutique orders"
+    },
+    "/inventory/{itemId}": {
+      "schema": "InventoryItem",
+      "description": "Boutique inventory stock"
+    }
+  }
+}
